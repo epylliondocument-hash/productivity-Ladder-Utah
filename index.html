@@ -312,6 +312,14 @@
   .pic-box .pic-empty span { display: block; font-size: 0.7rem; margin-top: 0.2rem; opacity: 0.85; }
   .pic-cap { font-size: 0.75rem; color: var(--muted); text-align: center; margin-top: 0.4rem; }
   .btn:disabled { opacity: 0.45; cursor: default; }
+  /* knit / woven switch */
+  .seg { display: flex; gap: 0.4rem; }
+  .seg-btn { flex: 1; padding: 0.5rem 0.6rem; border-radius: 0.4rem; border: 1px solid var(--border);
+    background: var(--surface2); color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s; }
+  .seg-btn:hover { border-color: var(--accent); color: var(--accent2); }
+  .seg-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+  .seg-hint { font-size: 0.72rem; color: var(--muted); margin-top: 0.35rem; }
   /* ladder editing + password modal */
   .lad-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; margin-bottom: 1rem; }
   .lad-status { font-size: 0.8rem; font-weight: 600; padding: 0.35rem 0.75rem; border-radius: 999px;
@@ -618,7 +626,6 @@
 <body>
 <div class="header">
   <div>
-    <h1>Utah Group(IE Costing) </h1>
     <h1>SMV <span>Productivity Ladder</span> Planner</h1>
     <div class="subtitle">Garment sewing-line efficiency & capacity planner · live recalculation</div>
   </div>
@@ -652,21 +659,29 @@
       <div class="card">
         <h2>Order Inputs</h2>
         <div class="form-group">
+          <label>Fabric type</label>
+          <div class="seg" id="fabricSeg">
+            <button type="button" class="seg-btn" data-fabric="knit">Knit</button>
+            <button type="button" class="seg-btn" data-fabric="woven">Woven</button>
+          </div>
+          <div class="seg-hint" id="fabricHint">Knit: 40 operators · 14 days &nbsp;|&nbsp; Woven: 70 operators · 25 days</div>
+        </div>
+        <div class="form-group">
           <label>SMV (minutes per piece)</label>
-          <input type="number" id="smv"" step="0.1" min="0.1">
+          <input type="number" id="smv" value="66.5" step="0.1" min="0.1">
         </div>
         <div class="form-group">
           <label>Manpower (operators on line)</label>
-          <input type="number" id="manpower" value="" step="1" min="1">
+          <input type="number" id="manpower" value="70" step="1" min="1">
         </div>
         <div class="form-group">
           <label>Quantity (pcs)</label>
-          <input type="number" id="quantity" value="" step="1" min="1">
+          <input type="number" id="quantity" value="50000" step="1" min="1">
         </div>
         <div class="form-row">
           <div class="form-group">
             <label>Lead time (days)</label>
-            <input type="number" id="leadTime" value="" step="1" min="1" max="60">
+            <input type="number" id="leadTime" value="24" step="1" min="1" max="60">
           </div>
           <div class="form-group">
             <label>Hours / day</label>
@@ -676,8 +691,8 @@
         <div class="form-group">
           <label>Ladder</label>
           <select id="ladderType">
-            <option value="Basic" Selected>Basic</option>
-              <option value="Tight">Tight</option>
+            <option value="Tight" selected>Tight</option>
+            <option value="Basic">Basic</option>
             <option value="Complex">Complex</option>
           </select>
         </div>
@@ -1153,7 +1168,32 @@ function pct(n) {
   return (n * 100).toFixed(2) + '%';
 }
 
+// ========== KNIT / WOVEN presets ==========
+const FABRIC_PRESETS = {
+  knit:  { manpower: 40, leadTime: 14 },
+  woven: { manpower: 70, leadTime: 25 }
+};
+function syncFabricButtons() {
+  const mp = +document.getElementById('manpower').value;
+  const lt = +document.getElementById('leadTime').value;
+  document.querySelectorAll('#fabricSeg .seg-btn').forEach(btn => {
+    const p = FABRIC_PRESETS[btn.dataset.fabric];
+    const on = p.manpower === mp && p.leadTime === lt;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+document.querySelectorAll('#fabricSeg .seg-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const p = FABRIC_PRESETS[btn.dataset.fabric];
+    document.getElementById('manpower').value = p.manpower;
+    document.getElementById('leadTime').value = p.leadTime;
+    runPlanner();
+  });
+});
+
 function runPlanner() {
+  syncFabricButtons();
   const smv = +document.getElementById('smv').value;
   const manpower = +document.getElementById('manpower').value;
   const quantity = +document.getElementById('quantity').value;
