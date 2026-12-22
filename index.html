@@ -663,8 +663,9 @@
           <div class="seg" id="fabricSeg">
             <button type="button" class="seg-btn" data-fabric="knit">Knit</button>
             <button type="button" class="seg-btn" data-fabric="woven">Woven</button>
+            <button type="button" class="seg-btn" data-fabric="jacket">Jacket</button>
           </div>
-          <div class="seg-hint" id="fabricHint">Knit: 40 operators · 14 days &nbsp;|&nbsp; Woven: 70 operators · 25 days</div>
+          <div class="seg-hint" id="fabricHint">Knit: 40 ops · 14 days &nbsp;|&nbsp; Woven: 70 ops · 25 days &nbsp;|&nbsp; Jacket: 55 ops · 25 days</div>
         </div>
         <div class="form-group">
           <label>SMV (minutes per piece)</label>
@@ -1171,7 +1172,8 @@ function pct(n) {
 // ========== KNIT / WOVEN presets ==========
 const FABRIC_PRESETS = {
   knit:  { manpower: 40, leadTime: 14 },
-  woven: { manpower: 70, leadTime: 25 }
+  woven: { manpower: 70, leadTime: 25 },
+  jacket: { manpower: 55, leadTime: 25 }
 };
 function syncFabricButtons() {
   const mp = +document.getElementById('manpower').value;
