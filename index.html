@@ -668,8 +668,17 @@
           <div class="seg-hint" id="fabricHint">Knit: 40 ops · 14 days &nbsp;|&nbsp; Woven: 70 ops · 25 days &nbsp;|&nbsp; Jacket: 55 ops · 25 days</div>
         </div>
         <div class="form-group">
+          <label>Ladder</label>
+          <div class="seg" id="ladderSeg">
+            <button type="button" class="seg-btn" data-ladder="Basic">Basic</button>
+            <button type="button" class="seg-btn" data-ladder="Tight">Tight</button>
+            <button type="button" class="seg-btn" data-ladder="Complex">Complex</button>
+          </div>
+          <input type="hidden" id="ladderType" value="Basic">
+        </div>
+        <div class="form-group">
           <label>SMV (minutes per piece)</label>
-          <input type="number" id="smv" value="66.5" step="0.1" min="0.1">
+          <input type="number" id="smv" value="" step="0.1" min="0.1" placeholder="e.g. 66.5">
         </div>
         <div class="form-group">
           <label>Manpower (operators on line)</label>
@@ -677,7 +686,7 @@
         </div>
         <div class="form-group">
           <label>Quantity (pcs)</label>
-          <input type="number" id="quantity" value="50000" step="1" min="1">
+          <input type="number" id="quantity" value="" step="1" min="1" placeholder="e.g. 50000">
         </div>
         <div class="form-row">
           <div class="form-group">
@@ -688,14 +697,6 @@
             <label>Hours / day</label>
             <input type="number" id="hoursDay" value="10" step="0.5" min="1">
           </div>
-        </div>
-        <div class="form-group">
-          <label>Ladder</label>
-          <select id="ladderType">
-              <option value="Basic">Basic</option>
-            <option value="Tight" selected>Tight</option>
-            <option value="Complex">Complex</option>
-          </select>
         </div>
         <div class="form-group">
           <label>EFF gap (planning)</label>
@@ -852,7 +853,6 @@
 </div>
 
 <footer>
- Utah Group
   SMV Productivity Ladder Planner · logic ported from SMV_Ladder_Master workbook · edit blue inputs, everything recalculates
 </footer>
 
@@ -996,7 +996,7 @@ const ALT_QUANTITIES = [750, 1500, 2500, 3750, 5000, 7500, 12500, 20000];
 
 // ========== CORE ENGINE ==========
 function findBand(ladderType, smv) {
-  const bands = LADDERS[ladderType] || LADDERS.Basic;
+  const bands = LADDERS[ladderType] || LADDERS.Tight;
   for (const b of bands) {
     if (smv > b.above && smv <= b.upTo) return b;
   }
@@ -1195,8 +1195,44 @@ document.querySelectorAll('#fabricSeg .seg-btn').forEach(btn => {
   });
 });
 
+function syncLadderButtons() {
+  const cur = document.getElementById('ladderType').value;
+  document.querySelectorAll('#ladderSeg .seg-btn').forEach(btn => {
+    const on = btn.dataset.ladder === cur;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+document.querySelectorAll('#ladderSeg .seg-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('ladderType').value = btn.dataset.ladder;
+    runPlanner();
+  });
+});
+
+function inputsReady() {
+  const i = getInputs();
+  return i.smv > 0 && i.quantity > 0 && i.manpower > 0 && i.leadTime > 0 && i.hoursDay > 0;
+}
+function renderEmptyPlanner(L) {
+  const dash = (lab, cls) => `<div class="kpi ${cls || ''}"><div class="value">—</div><div class="label">${lab}</div></div>`;
+  document.getElementById('kpis').innerHTML =
+    dash(L.eff, 'green') + dash(L.pcs) + dash('Target @ 100%', 'yellow') + dash('Lines × days', 'orange') +
+    dash('Total line hours') + dash('Required pcs for maximum productivity');
+  document.getElementById('bandInfo').innerHTML = `<span class="band-tag">${document.getElementById('ladderType').value} ladder</span><br>
+    Enter <strong>SMV</strong> and <strong>quantity</strong> to see the plan.`;
+  const msg = (cols, text) => `<tr><td colspan="${cols}" style="text-align:center;color:var(--muted);padding:1.2rem">${text}</td></tr>`;
+  document.querySelector('#dayPlanTable tbody').innerHTML = msg(6, 'Enter SMV and quantity to see the day plan.');
+  document.getElementById('lineCards').innerHTML = '';
+  document.querySelector('#lineTable tbody').innerHTML = msg(6, 'Enter SMV and quantity to see the lines.');
+  document.querySelector('#altLTTable tbody').innerHTML = msg(5, 'Enter SMV and quantity.');
+  document.querySelector('#altQtyTable tbody').innerHTML = msg(5, 'Enter SMV to compare quantities.');
+  buildMatrix();
+}
+
 function runPlanner() {
   syncFabricButtons();
+  syncLadderButtons();
   const smv = +document.getElementById('smv').value;
   const manpower = +document.getElementById('manpower').value;
   const quantity = +document.getElementById('quantity').value;
@@ -1206,6 +1242,7 @@ function runPlanner() {
   const effGap = +document.getElementById('effGap').value;
 
   const L = applyLabels();
+  if (!inputsReady()) { renderEmptyPlanner(L); return; }
   const plan = planOrder(smv, manpower, quantity, leadTime, hoursDay, ladderType, effGap);
 
   // Band info
@@ -1315,6 +1352,12 @@ function buildMatrix() {
   const effGap = +document.getElementById('effGap').value;
   const leadTimes = [40, 30, 25, 21, 14, 12, 10, 7];
   const bands = LADDERS[ladderType];
+  if (!(quantity > 0 && manpower > 0 && hoursDay > 0)) {
+    ['matrixEff', 'matrixPcs', 'matrixLines'].forEach(id => {
+      document.getElementById(id).innerHTML = '<tbody><tr><td style="text-align:center;color:var(--muted);padding:1.2rem">Enter the quantity on the Planner tab to see the matrix.</td></tr></tbody>';
+    });
+    return;
+  }
 
   function makeHeader() {
     return `<thead><tr><th>SMV range</th><th>SMV used</th><th>Target @ 100%</th>${leadTimes.map(lt => `<th>${lt}</th>`).join('')}</tr></thead>`;
@@ -1726,6 +1769,7 @@ function getInputs() {
 }
 
 function doPrint() {
+  if (!inputsReady()) { alert('Enter SMV and quantity first, then print.'); return; }
   const inputs = getInputs();
   const plan = planOrder(inputs.smv, inputs.manpower, inputs.quantity, inputs.leadTime, inputs.hoursDay, inputs.ladderType, inputs.effGap);
   buildPrintReport(plan, inputs);
@@ -1734,6 +1778,7 @@ function doPrint() {
 }
 
 function doExportPDF() {
+  if (!inputsReady()) { alert('Enter SMV and quantity first, then export.'); return; }
   // Same printable report; user chooses "Save as PDF" in the print dialog
   const inputs = getInputs();
   const plan = planOrder(inputs.smv, inputs.manpower, inputs.quantity, inputs.leadTime, inputs.hoursDay, inputs.ladderType, inputs.effGap);
