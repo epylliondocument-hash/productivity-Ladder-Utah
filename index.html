@@ -996,7 +996,7 @@ const ALT_QUANTITIES = [750, 1500, 2500, 3750, 5000, 7500, 12500, 20000];
 
 // ========== CORE ENGINE ==========
 function findBand(ladderType, smv) {
-  const bands = LADDERS[ladderType] || LADDERS.Tight;
+  const bands = LADDERS[ladderType] || LADDERS.Basic;
   for (const b of bands) {
     if (smv > b.above && smv <= b.upTo) return b;
   }
